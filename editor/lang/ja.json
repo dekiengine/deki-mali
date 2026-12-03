@@ -1,0 +1,3 @@
+{
+    "Shaders are measured on Mali GPUs by Arm's Mali Offline Compiler (malioc), part of Arm Performance Studio, free from developer.arm.com. Deki looks for it where the mali_offline_compiler tool was told it is, on the PATH, and where Arm's installer puts it.": "Mali GPU でのシェーダーは、Arm Performance Studio に含まれる Arm の Mali Offline Compiler（malioc）で計測します。developer.arm.com から無料で入手できます。Deki は、mali_offline_compiler ツールで指定された場所、PATH、Arm のインストーラーが入れる場所を探します。"
+}
