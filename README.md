@@ -4,7 +4,8 @@
 
 Tools for games that run on an Arm Mali GPU. It shows what each shader
 costs on the Mali GPU your board has, measured by Arm's own Mali Offline
-Compiler.
+Compiler, and what the GPU did each frame of a game running on the board,
+from the GPU's own counters.
 
 Part of [Deki Engine](https://github.com/dekiengine/deki-engine). Needs
 [deki-rendering](https://github.com/dekiengine/deki-rendering), which
@@ -12,8 +13,9 @@ compiles the shaders and shows what they cost.
 
 ## Shader cost
 
-Select a `.shader` in the Asset Browser. The Inspector's **Cost on the GPU**
-shows, for each program the shader compiles to:
+Open **Tools > Rendering > Shader Cost** and select a `.shader` in the Asset
+Browser (or **Open Shader Cost** in its Inspector). **Cost on the GPU** shows,
+for each program the shader compiles to:
 
 | Row | What it says |
 |---|---|
@@ -42,6 +44,30 @@ same figures as JSON:
 ```
 DekiEditor --tool shader_cost --args '{"shader":"assets/shaders/water.shader"}' <project>
 ```
+
+## GPU counters on the board
+
+A development build on a Mali board reads the GPU's own counters while
+`device_timing` measures it, and adds what the GPU did a frame under `gpu`:
+
+| Counter | What it says |
+|---|---|
+| GPU busy cycles, GPU busy | Cycles the GPU worked, and its share of the frame at the clock it ran. |
+| Pixel work cycles, Vertex work cycles | Cycles each queue had work. They overlap. |
+| Shader core: ... | Cycles a core spent on pixels, on vertices, running shaders, and waiting for pixels to shade. |
+| Pixels shaded per screen pixel | Overdraw: how many times each pixel of the screen was shaded. |
+| Quads killed by early depth test | Pixels the depth test threw away before shading. |
+| Triangles, visible, culled, clipped | What the tiler was given and what it kept. |
+| Memory read, Memory written | MB a frame between the GPU and memory. |
+
+```
+DekiEditor --tool device_timing --args '{"seconds":4}' <project>
+```
+
+Nothing goes in a scene: the package adds itself to a development build and
+reads nothing until a measurement asks. It reads the driver (`/dev/mali0`)
+itself, with no Arm library. So far it knows the Mali-G31; on another Mali,
+`gpuMissing` says so. The counters cover the whole GPU, every app using it.
 
 ## Arm's Mali Offline Compiler
 
