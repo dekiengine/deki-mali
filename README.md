@@ -1,6 +1,6 @@
 # deki-mali
 
-> **Experimental.** New and unreleased. Settings may change.
+> **Experimental.** New in 0.50. Settings may change.
 
 Tools for games that run on an Arm Mali GPU. It shows what each shader
 costs on the Mali GPU your board has, measured by Arm's own Mali Offline
