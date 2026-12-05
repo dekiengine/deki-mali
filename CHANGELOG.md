@@ -3,7 +3,7 @@
 Notable changes to `deki-mali`. Engine and editor changes are in the
 [engine changelog](https://github.com/dekiengine/deki-engine/blob/master/CHANGELOG.md).
 
-## Unreleased
+## 0.50.0
 
 ### Added
 - **What a shader costs on a Mali GPU**: the Shader Cost window shows, for
