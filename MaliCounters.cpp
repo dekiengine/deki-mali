@@ -1,6 +1,6 @@
 #include "MaliCounters.h"
 
-#if defined(__linux__) && !defined(DEKI_EDITOR)
+#include <cstring>
 
 // The driver's interface, as Arm's kernel driver (kbase, job manager, the
 // interface since r21 and its 11.x versions before) defines it:
@@ -12,6 +12,87 @@
 // - a buffer holds 64 32-bit counters a block: the front end, the tiler, an
 //   L2 slice each, then a shader core each at its bit in the core mask. The
 //   first four of a block are its header, not counters.
+
+namespace DekiMali
+{
+namespace
+{
+
+// Property ids (the key without its size bits).
+constexpr uint32_t kPropL2Slices = 15;
+constexpr uint32_t kPropShaderPresent = 25;
+constexpr uint32_t kPropL2Features = 29;
+constexpr uint32_t kPropGpuId = 55;
+
+constexpr uint32_t kBlockBytes = MaliSample::kSlots * sizeof(uint32_t);
+constexpr int kHeaderSlots = 4;
+
+}  // namespace
+
+bool ReadMaliProperties(const uint8_t* bytes, size_t size, MaliGpu& gpu)
+{
+    size_t at = 0;
+    while (at + 4 <= size)
+    {
+        uint32_t key;
+        std::memcpy(&key, bytes + at, 4);
+        at += 4;
+        const size_t width = size_t{ 1 } << (key & 3);
+        if (at + width > size)
+        {
+            break;
+        }
+        uint64_t value = 0;
+        std::memcpy(&value, bytes + at, width);  // little-endian, as the driver packs it
+        at += width;
+        switch (key >> 2)
+        {
+            case kPropGpuId: gpu.productId = static_cast<uint32_t>(value >> 16); break;
+            case kPropShaderPresent: gpu.coreMask = value; break;
+            case kPropL2Slices: gpu.l2Slices = static_cast<int>(value); break;
+            case kPropL2Features:
+                // log2 of the bus width in bits, in the top byte.
+                gpu.busBytes = (1u << ((value >> 24) & 0xFF)) / 8;
+                break;
+            default: break;
+        }
+    }
+    return gpu.productId != 0 && gpu.coreMask != 0 && gpu.l2Slices > 0;
+}
+
+void AddMaliDump(const uint8_t* dump, size_t size, const MaliGpu& gpu, MaliSample& out)
+{
+    auto add = [&out, dump, size](MaliBlock block, size_t offset)
+    {
+        if (offset + kBlockBytes > size)
+        {
+            return;
+        }
+        const uint32_t* counters = reinterpret_cast<const uint32_t*>(dump + offset);
+        for (int slot = kHeaderSlots; slot < MaliSample::kSlots; ++slot)
+        {
+            out.values[static_cast<int>(block)][slot] += counters[slot];
+        }
+    };
+    add(MaliBlock::FrontEnd, 0);
+    add(MaliBlock::Tiler, kBlockBytes);
+    for (int slice = 0; slice < gpu.l2Slices; ++slice)
+    {
+        add(MaliBlock::Memory, kBlockBytes * static_cast<size_t>(2 + slice));
+    }
+    const size_t cores = kBlockBytes * static_cast<size_t>(2 + gpu.l2Slices);
+    for (int bit = 0; bit < 64; ++bit)
+    {
+        if (gpu.coreMask & (uint64_t{ 1 } << bit))
+        {
+            add(MaliBlock::Core, cores + kBlockBytes * static_cast<size_t>(bit));
+        }
+    }
+}
+
+}  // namespace DekiMali
+
+#if defined(__linux__) && !defined(DEKI_EDITOR)
 
 #include <fcntl.h>
 #include <sys/ioctl.h>
@@ -74,15 +155,6 @@ constexpr unsigned long kPutBuffer = _IOW(0xBE, 0x21, ReaderMetadata);
 // A context made only to read counters: it submits no work.
 constexpr uint32_t kSystemMonitor = 1u << 1;
 
-// Property ids (the key without its size bits).
-constexpr uint32_t kPropL2Slices = 15;
-constexpr uint32_t kPropShaderPresent = 25;
-constexpr uint32_t kPropL2Features = 29;
-constexpr uint32_t kPropGpuId = 55;
-
-constexpr uint32_t kBlockBytes = MaliSample::kSlots * sizeof(uint32_t);
-constexpr int kHeaderSlots = 4;
-
 struct KnownGpu
 {
     uint32_t productId;
@@ -100,7 +172,7 @@ const char* MaliCounterReader::Name() const
 {
     for (const KnownGpu& gpu : kKnownGpus)
     {
-        if (gpu.productId == m_ProductId)
+        if (gpu.productId == m_Gpu.productId)
         {
             return gpu.name;
         }
@@ -130,38 +202,12 @@ bool MaliCounterReader::ReadProperties(std::string& error)
         error = "the driver gives no GPU properties";
         return false;
     }
-    size_t at = 0;
-    while (at + 4 <= bytes.size())
-    {
-        uint32_t key;
-        std::memcpy(&key, bytes.data() + at, 4);
-        at += 4;
-        const size_t width = size_t{ 1 } << (key & 3);
-        if (at + width > bytes.size())
-        {
-            break;
-        }
-        uint64_t value = 0;
-        std::memcpy(&value, bytes.data() + at, width);  // little-endian, as the driver packs it
-        at += width;
-        switch (key >> 2)
-        {
-            case kPropGpuId: m_ProductId = static_cast<uint32_t>(value >> 16); break;
-            case kPropShaderPresent: m_CoreMask = value; break;
-            case kPropL2Slices: m_L2Slices = static_cast<int>(value); break;
-            case kPropL2Features:
-                // log2 of the bus width in bits, in the top byte.
-                m_BusBytes = (1u << ((value >> 24) & 0xFF)) / 8;
-                break;
-            default: break;
-        }
-    }
-    m_Cores = __builtin_popcountll(m_CoreMask);
-    if (m_ProductId == 0 || m_Cores == 0 || m_L2Slices <= 0)
+    if (!ReadMaliProperties(bytes.data(), bytes.size(), m_Gpu))
     {
         error = "the driver's GPU properties make no sense";
         return false;
     }
+    m_Cores = __builtin_popcountll(m_Gpu.coreMask);
     return true;
 }
 
@@ -194,7 +240,7 @@ bool MaliCounterReader::Open(std::string& error)
     if (Name()[0] == '\0')
     {
         char id[64];
-        std::snprintf(id, sizeof(id), "this Mali (product 0x%04x)", m_ProductId);
+        std::snprintf(id, sizeof(id), "this Mali (product 0x%04x)", m_Gpu.productId);
         error = std::string(id) + " is not one whose counters deki-mali knows yet";
         Close();
         return false;
@@ -217,7 +263,7 @@ bool MaliCounterReader::Open(std::string& error)
     }
     m_BufferCount = setup.bufferCount;
     if (ioctl(m_Reader, kGetBufferSize, &m_BufferBytes) < 0 ||
-        m_BufferBytes < kBlockBytes * static_cast<uint32_t>(2 + m_L2Slices))
+        m_BufferBytes < kBlockBytes * static_cast<uint32_t>(2 + m_Gpu.l2Slices))
     {
         error = "the counter reader's buffers are too small";
         Close();
@@ -277,34 +323,8 @@ bool MaliCounterReader::Sample(MaliSample& out)
     out = MaliSample{};
     if (meta.bufferIndex < m_BufferCount)
     {
-        const uint8_t* buffer =
-            static_cast<const uint8_t*>(m_Buffers) + static_cast<size_t>(meta.bufferIndex) * m_BufferBytes;
-        auto add = [&out, buffer, this](MaliBlock block, size_t offset)
-        {
-            if (offset + kBlockBytes > m_BufferBytes)
-            {
-                return;
-            }
-            const uint32_t* counters = reinterpret_cast<const uint32_t*>(buffer + offset);
-            for (int slot = kHeaderSlots; slot < MaliSample::kSlots; ++slot)
-            {
-                out.values[static_cast<int>(block)][slot] += counters[slot];
-            }
-        };
-        add(MaliBlock::FrontEnd, 0);
-        add(MaliBlock::Tiler, kBlockBytes);
-        for (int slice = 0; slice < m_L2Slices; ++slice)
-        {
-            add(MaliBlock::Memory, kBlockBytes * static_cast<size_t>(2 + slice));
-        }
-        const size_t cores = kBlockBytes * static_cast<size_t>(2 + m_L2Slices);
-        for (int bit = 0; bit < 64; ++bit)
-        {
-            if (m_CoreMask & (uint64_t{ 1 } << bit))
-            {
-                add(MaliBlock::Core, cores + kBlockBytes * static_cast<size_t>(bit));
-            }
-        }
+        AddMaliDump(static_cast<const uint8_t*>(m_Buffers) + static_cast<size_t>(meta.bufferIndex) * m_BufferBytes,
+                    m_BufferBytes, m_Gpu, out);
     }
     out.nanoseconds = m_LastTimestamp != 0 && meta.timestamp > m_LastTimestamp ? meta.timestamp - m_LastTimestamp : 0;
     m_LastTimestamp = meta.timestamp;

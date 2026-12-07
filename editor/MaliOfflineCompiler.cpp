@@ -409,9 +409,21 @@ private:
                 m_Problem = candidate.string() + " does not run";
                 continue;
             }
+            // value() throws on what is not an object, and this runs off the
+            // main thread when measuring: a malioc that prints anything else
+            // is one that lists no GPU, not one that ends the editor.
             const json list = json::parse(output, nullptr, false);
-            for (const json& core : list.value("cores", json::array()))
+            if (!list.is_object() || !list.contains("cores") || !list["cores"].is_array())
             {
+                m_Problem = candidate.string() + " lists no GPU";
+                continue;
+            }
+            for (const json& core : list["cores"])
+            {
+                if (!core.is_object())
+                {
+                    continue;
+                }
                 const json& apis = core.value("apis", json::array());
                 if (std::find(apis.begin(), apis.end(), "OpenGL ES") != apis.end())
                 {
