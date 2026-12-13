@@ -48,7 +48,7 @@ window.addEventListener('load', function () {
 <body>
 <div class="deki-bar">
   <a class="deki-brand" href="https://dekiengine.com/zh/" aria-label="Deki">
-    <!-- The Deki icon and wordmark, as on the site (hugo-dekiengine/layouts/partials/deki-logo.html),
+    <!-- The Deki icon and wordmark, as on the site (deki-web/layouts/partials/deki-logo.html),
          from deki-brand's icon/deki-icon.svg and logo/deki-wordmark-on-dark.svg. It stays still:
          every link here loads a whole page. -->
     <svg class="deki-icon" aria-hidden="true" focusable="false" viewBox="6 4 94 94"><g><path d="M20 16 L44 34 L68 34 L92 16 L92 94 L20 94 Z M14 10 L38 28 L44 34 L20 16 Z M38 28 L62 28 L68 34 L44 34 Z M62 28 L86 10 L92 16 L68 34 Z M92 16 L92 94 L86 88 L86 10 Z M92 94 L20 94 L14 88 L86 88 Z M14 88 L14 10 L20 16 L20 94 Z" fill="#2B85C4" stroke="#2B85C4" stroke-width="6" stroke-linejoin="round"/><path d="M14 10 L38 28 H62 L86 10 V88 H14 Z" fill="#3BC3FF" stroke="#3BC3FF" stroke-width="6" stroke-linejoin="round"/><path d="M26 40 H74 Q78 40 78 44 V72 Q78 76 74 76 H26 Q22 76 22 72 V44 Q22 40 26 40 Z" fill="#0A0B0D"/><path d="M34 48 h8 v16 h-8 Z M58 48 h8 v16 h-8 Z" fill="#3BC3FF" fill-rule="evenodd"/></g></svg>
@@ -84,7 +84,7 @@ window.addEventListener('load', function () {
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">deki-mali<span id="projectnumber">&#160;0.50.1</span>
+   <div id="projectname">deki-mali<span id="projectnumber">&#160;0.60.0</span>
    </div>
    <div id="projectbrief">Deki 包参考</div>
   </td>
@@ -138,8 +138,8 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><p><a class="anchor" id="mainpage"></a></p>
-<p>Arm Mali GPU tools: what each shader costs on a Mali GPU, from Arm's Mali Offline Compiler, and the GPU's own counters on the board</p>
-<p>仓库：<a href="https://github.com/dekiengine/deki-mali">github.com/dekiengine/deki-mali</a> · 最新版本：0.50.0 · 需要引擎 0.50.0 或更高版本 · 依赖：<a href="https://dekiengine.github.io/deki-rendering/zh/">deki-rendering</a></p>
+<p>面向 Arm Mali GPU 游戏的工具：每个着色器的开销，来自 Arm 的 Mali Offline Compiler；GPU 每一帧做了什么，来自设备上 GPU 自己的计数器。</p>
+<p>仓库：<a href="https://github.com/dekiengine/deki-mali">github.com/dekiengine/deki-mali</a> · 最新版本：0.60.0 · 需要引擎 0.50.0 或更高版本 · 依赖：<a href="https://dekiengine.github.io/deki-rendering/zh/">deki-rendering</a></p>
 <p>使用 <span class="tt">DekiEditor --packages-add deki-mali &lt;project&gt;</span> 或通过包管理器安装。引擎自身的组件和 C++ API 见 <a href="https://dekiengine.github.io/docs/zh/">Deki 文档</a>。</p>
 <p>在编辑器中显示为 **Mali GPU Tools**。</p>
 <p>这个包是供引擎调用的驱动或库。详情见其 README。</p>
@@ -147,8 +147,15 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
 更新日志</h1>
 <p>更新日志为英文。</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md0"></a>
-0.50.0</h2>
+0.60.0</h2>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md1"></a>
+Changed</h2>
+<ul>
+<li>Code moved off C idioms, with no change in behaviour: <span class="tt">()</span> in place of <span class="tt">(void)</span> in parameter lists.</li>
+</ul>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md2"></a>
+0.50.0</h2>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md3"></a>
 Added</h2>
 <ul>
 <li><b>What a shader costs on a Mali GPU</b>: the Shader Cost window shows, for each program it compiles to, the cycles a pixel and a vertex, registers, thread occupancy, bytes spilled and how much math is 16-bit, from Arm's Mali Offline Compiler (malioc), on the GPU the project's boards name. <span class="tt">shader_cost</span> gives agents the same.</li>
@@ -157,7 +164,7 @@ Added</h2>
 </ul>
 <p>更早的版本：<a href="https://github.com/dekiengine/deki-mali/blob/master/CHANGELOG.md">CHANGELOG.md</a></p>
 <hr  />
-<p>由包的反射数据生成（引擎 0.50.1）。属性名就是场景文件中使用的键。重命名后会保留别名（<a href="https://github.com/dekiengine/deki-editor/blob/master/COMPATIBILITY.md">兼容性</a>）。 </p>
+<p>由包的反射数据生成（引擎 0.60.0）。属性名就是场景文件中使用的键。重命名后会保留别名（<a href="https://github.com/dekiengine/deki-editor/blob/master/COMPATIBILITY.md">兼容性</a>）。 </p>
 </div></div><!-- PageDoc -->
 <a href="doxygen_crawl.html"></a>
 </div><!-- contents -->
